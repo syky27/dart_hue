@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:dart_hue/domain/models/resource_type.dart';
@@ -7,6 +8,27 @@ import 'package:dart_hue/utils/misc_tools.dart';
 
 /// This is the way to communicate with Dart Hue HTTP services.
 class HueHttpRepo {
+  /// When `true`, requests never fall back to the remote (cloud) API.
+  ///
+  /// A local request that takes longer than [localTimeout] then throws a
+  /// [TimeoutException] instead of being retried through `api.meethue.com`.
+  /// Defaults to `false`, which keeps the original behavior.
+  static bool localOnly = false;
+
+  /// How long a local request may take before it falls back to the remote
+  /// API (or, with [localOnly], times out).
+  static Duration localTimeout = const Duration(seconds: 1);
+
+  /// Runs `local`; if it takes longer than [localTimeout], runs `remote`
+  /// instead, unless [localOnly] is set.
+  static Future<T> withFallback<T>({
+    required Future<T> Function() local,
+    required Future<T> Function() remote,
+  }) {
+    if (localOnly) return local().timeout(localTimeout);
+    return local().timeout(localTimeout, onTimeout: remote);
+  }
+
   /// The device type for the bridge whitelist.
   static String get deviceType {
     /// Used as the suffix of this device's name in the bridge whitelist.
@@ -96,29 +118,27 @@ class HueHttpRepo {
     required ResourceType? resourceType,
     required String? token,
   }) async {
-    return await HueHttpClient.get(
-      url: getTargetUrl(
-        bridgeIpAddr: bridgeIpAddr,
-        resourceType: resourceType,
-        pathToResource: pathToResource,
-        isRemote: false,
+    return await withFallback(
+      local: () => HueHttpClient.get(
+        url: getTargetUrl(
+          bridgeIpAddr: bridgeIpAddr,
+          resourceType: resourceType,
+          pathToResource: pathToResource,
+          isRemote: false,
+        ),
+        applicationKey: applicationKey,
+        token: null,
       ),
-      applicationKey: applicationKey,
-      token: null,
-    ).timeout(
-      const Duration(seconds: 1),
-      onTimeout: () async {
-        return await HueHttpClient.get(
-          url: getTargetUrl(
-            bridgeIpAddr: bridgeIpAddr,
-            resourceType: resourceType,
-            pathToResource: pathToResource,
-            isRemote: true,
-          ),
-          applicationKey: applicationKey,
-          token: token,
-        );
-      },
+      remote: () => HueHttpClient.get(
+        url: getTargetUrl(
+          bridgeIpAddr: bridgeIpAddr,
+          resourceType: resourceType,
+          pathToResource: pathToResource,
+          isRemote: true,
+        ),
+        applicationKey: applicationKey,
+        token: token,
+      ),
     );
   }
 
@@ -150,31 +170,29 @@ class HueHttpRepo {
     required String body,
     required String? token,
   }) async {
-    return await HueHttpClient.post(
-      url: getTargetUrl(
-        bridgeIpAddr: bridgeIpAddr,
-        resourceType: resourceType,
-        pathToResource: pathToResource,
-        isRemote: false,
+    return await withFallback(
+      local: () => HueHttpClient.post(
+        url: getTargetUrl(
+          bridgeIpAddr: bridgeIpAddr,
+          resourceType: resourceType,
+          pathToResource: pathToResource,
+          isRemote: false,
+        ),
+        applicationKey: applicationKey,
+        token: null,
+        body: body,
       ),
-      applicationKey: applicationKey,
-      token: null,
-      body: body,
-    ).timeout(
-      const Duration(seconds: 1),
-      onTimeout: () async {
-        return await HueHttpClient.post(
-          url: getTargetUrl(
-            bridgeIpAddr: bridgeIpAddr,
-            resourceType: resourceType,
-            pathToResource: pathToResource,
-            isRemote: true,
-          ),
-          applicationKey: applicationKey,
-          token: token,
-          body: body,
-        );
-      },
+      remote: () => HueHttpClient.post(
+        url: getTargetUrl(
+          bridgeIpAddr: bridgeIpAddr,
+          resourceType: resourceType,
+          pathToResource: pathToResource,
+          isRemote: true,
+        ),
+        applicationKey: applicationKey,
+        token: token,
+        body: body,
+      ),
     );
   }
 
@@ -206,31 +224,29 @@ class HueHttpRepo {
     required String body,
     required String? token,
   }) async {
-    return await HueHttpClient.put(
-      url: getTargetUrl(
-        bridgeIpAddr: bridgeIpAddr,
-        resourceType: resourceType,
-        pathToResource: pathToResource,
-        isRemote: false,
+    return await withFallback(
+      local: () => HueHttpClient.put(
+        url: getTargetUrl(
+          bridgeIpAddr: bridgeIpAddr,
+          resourceType: resourceType,
+          pathToResource: pathToResource,
+          isRemote: false,
+        ),
+        applicationKey: applicationKey,
+        token: null,
+        body: body,
       ),
-      applicationKey: applicationKey,
-      token: null,
-      body: body,
-    ).timeout(
-      const Duration(seconds: 1),
-      onTimeout: () async {
-        return await HueHttpClient.put(
-          url: getTargetUrl(
-            bridgeIpAddr: bridgeIpAddr,
-            resourceType: resourceType,
-            pathToResource: pathToResource,
-            isRemote: true,
-          ),
-          applicationKey: applicationKey,
-          token: token,
-          body: body,
-        );
-      },
+      remote: () => HueHttpClient.put(
+        url: getTargetUrl(
+          bridgeIpAddr: bridgeIpAddr,
+          resourceType: resourceType,
+          pathToResource: pathToResource,
+          isRemote: true,
+        ),
+        applicationKey: applicationKey,
+        token: token,
+        body: body,
+      ),
     );
   }
 
@@ -259,29 +275,27 @@ class HueHttpRepo {
     required ResourceType? resourceType,
     required String? token,
   }) async {
-    return await HueHttpClient.delete(
-      url: getTargetUrl(
-        bridgeIpAddr: bridgeIpAddr,
-        resourceType: resourceType,
-        pathToResource: pathToResource,
-        isRemote: false,
+    return await withFallback(
+      local: () => HueHttpClient.delete(
+        url: getTargetUrl(
+          bridgeIpAddr: bridgeIpAddr,
+          resourceType: resourceType,
+          pathToResource: pathToResource,
+          isRemote: false,
+        ),
+        applicationKey: applicationKey,
+        token: null,
       ),
-      applicationKey: applicationKey,
-      token: null,
-    ).timeout(
-      const Duration(seconds: 1),
-      onTimeout: () async {
-        return await HueHttpClient.delete(
-          url: getTargetUrl(
-            bridgeIpAddr: bridgeIpAddr,
-            resourceType: resourceType,
-            pathToResource: pathToResource,
-            isRemote: true,
-          ),
-          applicationKey: applicationKey,
-          token: token,
-        );
-      },
+      remote: () => HueHttpClient.delete(
+        url: getTargetUrl(
+          bridgeIpAddr: bridgeIpAddr,
+          resourceType: resourceType,
+          pathToResource: pathToResource,
+          isRemote: true,
+        ),
+        applicationKey: applicationKey,
+        token: token,
+      ),
     );
   }
 }
