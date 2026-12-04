@@ -1,3 +1,7 @@
+## Unreleased
+
+- Add `HueHttpRepo.localOnly` (default `false`) to stop requests from falling back to the remote API, and `HueHttpRepo.localTimeout` to set how long a local request may take.
+
 ## 3.0.1 - October 3, 2026
 
 - Align version numbering with `flutter_hue`; no breaking Dart API changes from 2.3.0.

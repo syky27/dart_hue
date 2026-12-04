@@ -62,6 +62,17 @@ Import it to each file you use it in:
 import 'package:dart_hue/dart_hue.dart';
 ```
 
+## Local-only mode
+
+By default, a request that gets no local answer within one second is retried through the remote API (`api.meethue.com`). To keep all traffic on the local network, set:
+
+```dart
+HueHttpRepo.localOnly = true;
+HueHttpRepo.localTimeout = const Duration(seconds: 10); // optional
+```
+
+A slow local request then throws a `TimeoutException` instead.
+
 ## Usage
 
 ### Establishing Remote Connection
